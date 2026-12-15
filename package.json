@@ -1,0 +1,42 @@
+{
+  "name": "nexora",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nexora: AI-assisted job recruitment platform",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10.9.0"
+  },
+  "workspaces": [
+    "packages/contracts",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "predev": "npm run build -w @nexora/contracts",
+    "dev": "concurrently -k -n contracts,api,web -c magenta,blue,green \"npm run dev -w @nexora/contracts\" \"npm run dev -w @nexora/server\" \"npm run dev -w @nexora/client\"",
+    "build": "npm run build -w @nexora/contracts && npm run build -w @nexora/server && npm run build -w @nexora/client",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "npm run build -w @nexora/contracts && npm run typecheck --workspaces --if-present",
+    "test": "npm run build -w @nexora/contracts && npm run test --workspaces --if-present",
+    "brand:check": "node scripts/validate-brand-assets.mjs",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run brand:check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@next/eslint-plugin-next": "^15.5.0",
+    "concurrently": "^9.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-prettier": "^10.0.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.0.0",
+    "prettier-plugin-tailwindcss": "^0.6.11",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}

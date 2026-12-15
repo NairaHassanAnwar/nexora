@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Nexora icon</title>
+  <desc id="desc">Simplified emerald and forest-green N mark with a sweeping career-path accent.</desc>
+  <defs>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#15966B"/><stop offset="1" stop-color="#123B35"/>
+    </linearGradient>
+    <linearGradient id="swoosh" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#0E7A57"/><stop offset="1" stop-color="#15966B"/>
+    </linearGradient>
+  </defs>
+  <path d="M30 207V63c0-32 38-46 61-22l93 99V59c0-17 14-31 31-31s31 14 31 31v148c0 32-38 46-61 22l-93-99v77c0 17-14 31-31 31s-31-14-31-31Z" fill="url(#mark)"/>
+  <path d="M14 187c66 34 145-5 231-87-44 77-126 141-200 126-25-5-42-17-31-39Z" fill="url(#swoosh)"/>
+</svg>

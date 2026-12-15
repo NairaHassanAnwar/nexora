@@ -1,0 +1,163 @@
+@import "tailwindcss";
+
+@source "../components";
+@source "../lib";
+
+/* ---------- Light theme (default) ---------- */
+/* Values from the approved design system (ADR-16, ADR-17, section 2). */
+:root {
+  color-scheme: light dark;
+
+  --brand-forest: #123b35;
+  --brand-emerald: #15966b;
+  --brand-emerald-text: #0e7a57;
+  --brand-navy: #172b4d;
+  --brand-primary: #123b35;
+  --on-brand-primary: #ffffff;
+
+  --canvas: #f5f7f8;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #e2e8ee;
+  --text-primary: #172b4d;
+  --text-body: #5f6e80;
+  --focus-ring: #15966b;
+
+  --success: #15966b;
+  --success-soft: #e6f6f0;
+  --success-text: #0b5c42;
+  --warning: #b7791f;
+  --warning-soft: #fdf4e3;
+  --warning-text: #7a4d0a;
+  --danger: #c2410c;
+  --danger-soft: #fdece6;
+  --danger-text: #9a3412;
+  --info: #2563eb;
+  --info-soft: #e8f0fe;
+  --info-text: #1e4fb8;
+
+  /* shadcn/ui bridge: component classes such as bg-primary resolve to Nexora tokens. */
+  --background: var(--canvas);
+  --foreground: var(--text-primary);
+  --card: var(--surface);
+  --card-foreground: var(--text-primary);
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--on-brand-primary);
+  --muted: var(--surface-raised);
+  --muted-foreground: var(--text-body);
+  --input: var(--border);
+  --ring: var(--focus-ring);
+  --destructive: var(--danger);
+}
+
+/* ---------- Dark theme (follows the system setting) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand-emerald: #3dd6a0;
+    --brand-emerald-text: #3dd6a0;
+    --brand-navy: #e8f0ee;
+    --brand-primary: #3dd6a0;
+    --on-brand-primary: #06130f;
+
+    --canvas: #0a1412;
+    --surface: #111e1b;
+    --surface-raised: #162825;
+    --border: #24393a;
+    --text-primary: #e8f0ee;
+    --text-body: #9aafa9;
+    --focus-ring: #3dd6a0;
+
+    /* Provisional dark semantic tints. Confirm contrast in design review. */
+    --success: #3dd6a0;
+    --success-soft: #0f2e26;
+    --success-text: #9ff0cf;
+    --warning: #e0a84a;
+    --warning-soft: #2e230f;
+    --warning-text: #f3d08a;
+    --danger: #f08a5d;
+    --danger-soft: #3a1d13;
+    --danger-text: #f7b89a;
+    --info: #7aa7ff;
+    --info-soft: #13213d;
+    --info-text: #b7ccff;
+  }
+}
+
+/* ---------- Tailwind theme mapping ---------- */
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-forest: var(--brand-forest);
+  --color-brand-emerald: var(--brand-emerald);
+  --color-brand-emerald-text: var(--brand-emerald-text);
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-primary: var(--brand-primary);
+  --color-on-brand-primary: var(--on-brand-primary);
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-text-primary: var(--text-primary);
+  --color-text-body: var(--text-body);
+  --color-focus-ring: var(--focus-ring);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-dialog: 16px;
+
+  --shadow-subtle: 0 1px 2px rgb(23 43 77 / 6%);
+  --shadow-soft: 0 4px 12px rgb(23 43 77 / 8%);
+  --shadow-medium: 0 12px 32px rgb(23 43 77 / 12%);
+}
+
+/* ---------- Base ---------- */
+html {
+  font-family: var(--font-sans);
+}
+
+body {
+  background-color: var(--canvas);
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

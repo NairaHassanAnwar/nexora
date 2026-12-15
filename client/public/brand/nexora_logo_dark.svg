@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-labelledby="title desc">
+  <title id="title">Nexora logo — dark mode</title>
+  <desc id="desc">Emerald Nexora mark with white wordmark and tagline on a transparent background.</desc>
+  <defs>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3DD6A0"/><stop offset="1" stop-color="#15966B"/>
+    </linearGradient>
+    <linearGradient id="swoosh" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#15966B"/><stop offset="1" stop-color="#3DD6A0"/>
+    </linearGradient>
+  </defs>
+  <path d="M54 220V82c0-31 37-44 59-21l99 104V77c0-18 14-32 32-32s32 14 32 32v143c0 31-37 44-59 21L118 137v83c0 18-14 32-32 32s-32-14-32-32Z" fill="url(#mark)"/>
+  <path d="M35 202c74 35 170-8 287-111-57 92-160 169-252 151-29-6-48-19-35-40Z" fill="url(#swoosh)"/>
+  <g transform="translate(236 15) rotate(-9)">
+    <path d="M13 17V9c0-5 4-9 9-9h25c5 0 9 4 9 9v8h-9V10H22v7Z" fill="#FFFFFF"/>
+    <rect x="0" y="16" width="70" height="47" rx="9" fill="#FFFFFF"/>
+    <path d="M0 33h70" stroke="#172B4D" stroke-width="5"/>
+    <rect x="29" y="27" width="12" height="12" rx="3" fill="#172B4D"/>
+  </g>
+  <text x="380" y="171" fill="#FFFFFF" font-family="Inter, Arial, sans-serif" font-size="126" font-weight="750" letter-spacing="-5">Nexora</text>
+  <path d="M670 104l7 18 18 7-18 7-7 18-7-18-18-7 18-7Z" fill="#3DD6A0"/>
+  <text x="385" y="225" fill="#E7EEF0" font-family="Inter, Arial, sans-serif" font-size="29" font-weight="450">Discover Opportunities.</text>
+  <text x="710" y="225" fill="#3DD6A0" font-family="Inter, Arial, sans-serif" font-size="29" font-weight="650">Build Your Future.</text>
+</svg>
