@@ -1,0 +1,649 @@
+// Prisma 7 schema. The connection URL is NOT set here; see prisma.config.ts.
+// Constraints Prisma cannot express (partial indexes, CHECK constraints, triggers,
+// trigram indexes) live in the guards migration. See docs/adr/0001-database-architecture.md.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+  runtime      = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums: values must match packages/contracts exactly (a test enforces this).
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  CANDIDATE
+  EMPLOYER
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+}
+
+enum CompanyStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum CompanyMemberRole {
+  OWNER
+  RECRUITER
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  INTERNSHIP
+  CONTRACT
+}
+
+enum WorkMode {
+  ON_SITE
+  REMOTE
+  HYBRID
+}
+
+enum ExperienceLevel {
+  ENTRY_LEVEL
+  JUNIOR
+  MID_LEVEL
+  SENIOR
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  ARCHIVED
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  INTERVIEW
+  OFFERED
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ResumeStatus {
+  UPLOADING
+  READY
+  FAILED
+}
+
+enum NotificationType {
+  APPLICATION_STATUS_CHANGED
+  COMPANY_INVITATION
+  ACCOUNT_ACTION
+  GENERAL
+}
+
+enum OutboxStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+enum ReportReason {
+  MISLEADING
+  SPAM
+  OFFENSIVE
+  SCAM
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  DISMISSED
+  RESOLVED
+}
+
+// ---------------------------------------------------------------------------
+// Identity and authentication
+// ---------------------------------------------------------------------------
+
+model User {
+  id              String     @id @default(uuid(7)) @db.Uuid
+  email           String     @unique @db.VarChar(254)
+  passwordHash    String?    @db.VarChar(255)
+  role            UserRole
+  status          UserStatus @default(PENDING_VERIFICATION)
+  tokenVersion    Int        @default(0)
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  anonymizedAt    DateTime?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  candidateProfile        CandidateProfile?
+  companyMemberships      CompanyMember[]
+  companyInvitationsSent  CompanyInvitation[]
+  refreshTokens           RefreshToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+  notifications           Notification[]
+  aiConsents              AiConsent[]
+  auditEntries            AuditLog[]
+  statusChanges           ApplicationStatusHistory[]
+  applicationNotes        ApplicationNote[]
+  createdJobs             Job[]    @relation("JobCreatedBy")
+  hiddenJobs              Job[]    @relation("JobHiddenBy")
+  reportsFiled            Report[] @relation("ReportReporter")
+  reportsResolved         Report[] @relation("ReportResolver")
+}
+
+model RefreshToken {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  userId       String    @db.Uuid
+  familyId     String    @db.Uuid
+  tokenHash    String    @unique @db.Char(64)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?   @unique @db.Uuid
+  ipAddress    String?   @db.VarChar(45)
+  userAgent    String?   @db.VarChar(300)
+  createdAt    DateTime  @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy   RefreshToken? @relation("TokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replacedFrom RefreshToken? @relation("TokenRotation")
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.Char(64)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AiConsent {
+  id             String    @id @default(uuid(7)) @db.Uuid
+  userId         String    @db.Uuid
+  consentVersion String    @db.VarChar(40)
+  consentedAt    DateTime  @default(now())
+  withdrawnAt    DateTime?
+  createdAt      DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, consentVersion])
+}
+
+// ---------------------------------------------------------------------------
+// Candidate profile and skills
+// ---------------------------------------------------------------------------
+
+model CandidateProfile {
+  id                       String            @id @default(uuid(7)) @db.Uuid
+  userId                   String            @unique @db.Uuid
+  headline                 String?           @db.VarChar(120)
+  location                 String?           @db.VarChar(120)
+  summary                  String?           @db.VarChar(2000)
+  linkedinUrl              String?           @db.VarChar(300)
+  portfolioUrl             String?           @db.VarChar(300)
+  preferredEmploymentTypes EmploymentType[]  @default([])
+  preferredWorkModes       WorkMode[]        @default([])
+  desiredSalaryMin         Int?
+  desiredSalaryMax         Int?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  experiences CandidateExperience[]
+  educations  CandidateEducation[]
+  skills      CandidateSkill[]
+  resumes     Resume[]
+  savedJobs   SavedJob[]
+}
+
+model CandidateExperience {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  candidateProfileId String           @db.Uuid
+  jobTitle           String           @db.VarChar(120)
+  companyName        String           @db.VarChar(160)
+  startDate          DateTime         @db.Date
+  endDate            DateTime?        @db.Date
+  isCurrent          Boolean          @default(false)
+  description        String?          @db.VarChar(2000)
+  sortOrder          Int              @default(0)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  candidateProfile CandidateProfile @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
+
+  @@index([candidateProfileId, sortOrder])
+}
+
+model CandidateEducation {
+  id                 String           @id @default(uuid(7)) @db.Uuid
+  candidateProfileId String           @db.Uuid
+  institution        String           @db.VarChar(160)
+  degree             String           @db.VarChar(120)
+  fieldOfStudy       String?          @db.VarChar(120)
+  startYear          Int?
+  endYear            Int?
+  sortOrder          Int              @default(0)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  candidateProfile CandidateProfile @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
+
+  @@index([candidateProfileId, sortOrder])
+}
+
+model Skill {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  name           String   @db.VarChar(80)
+  normalizedName String   @unique @db.VarChar(80)
+  createdAt      DateTime @default(now())
+
+  candidateSkills CandidateSkill[]
+  jobSkills       JobSkill[]
+}
+
+model CandidateSkill {
+  candidateProfileId String   @db.Uuid
+  skillId            String   @db.Uuid
+  createdAt          DateTime @default(now())
+
+  candidateProfile CandidateProfile @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
+  skill            Skill            @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([candidateProfileId, skillId])
+  @@index([skillId])
+}
+
+// ---------------------------------------------------------------------------
+// Resumes (immutable versions) and analysis
+// ---------------------------------------------------------------------------
+
+model Resume {
+  id                 String       @id @default(uuid(7)) @db.Uuid
+  candidateProfileId String       @db.Uuid
+  version            Int
+  status             ResumeStatus @default(UPLOADING)
+  isDefault          Boolean      @default(false)
+  storageKey         String       @unique @db.VarChar(300)
+  sha256             String       @db.Char(64)
+  sizeBytes          Int
+  mimeType           String       @default("application/pdf") @db.VarChar(100)
+  displayName        String       @db.VarChar(120)
+  uploadedAt         DateTime     @default(now())
+  archivedAt         DateTime?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  candidateProfile CandidateProfile @relation(fields: [candidateProfileId], references: [id], onDelete: Restrict)
+  text             ResumeText?
+  applications     JobApplication[]
+  analyses         ResumeAnalysis[]
+
+  // Target for the composite foreign keys that keep applications and analyses owner-consistent.
+  @@unique([id, candidateProfileId])
+  @@unique([candidateProfileId, version])
+  @@unique([candidateProfileId, sha256])
+  @@index([candidateProfileId, archivedAt])
+}
+
+model ResumeText {
+  resumeId    String   @id @db.Uuid
+  text        String   @db.Text
+  extractedAt DateTime @default(now())
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+}
+
+model ResumeAnalysis {
+  id                 String   @id @default(uuid(7)) @db.Uuid
+  candidateProfileId String   @db.Uuid
+  resumeId           String   @db.Uuid
+  jobId              String   @db.Uuid
+  jobVersion         Int
+  coveragePercent    Int
+  result             Json
+  promptVersion      String   @db.VarChar(40)
+  modelName          String?  @db.VarChar(120)
+  inputTokens        Int?
+  outputTokens       Int?
+  createdAt          DateTime @default(now())
+
+  resume Resume @relation(fields: [resumeId, candidateProfileId], references: [id, candidateProfileId], onDelete: Restrict)
+  job    Job    @relation(fields: [jobId], references: [id], onDelete: Restrict)
+
+  @@unique([resumeId, jobId, jobVersion])
+  @@index([candidateProfileId, createdAt])
+  @@index([jobId])
+}
+
+// ---------------------------------------------------------------------------
+// Companies, members, invitations
+// ---------------------------------------------------------------------------
+
+model Company {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  name             String        @db.VarChar(160)
+  slug             String        @unique @db.VarChar(160)
+  description      String?       @db.VarChar(5000)
+  logoKey          String?       @db.VarChar(300)
+  websiteUrl       String?       @db.VarChar(300)
+  location         String?       @db.VarChar(120)
+  industry         String?       @db.VarChar(120)
+  sizeRange        String?       @db.VarChar(40)
+  status           CompanyStatus @default(PENDING)
+  suspensionReason String?       @db.VarChar(500)
+  suspendedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  members     CompanyMember[]
+  invitations CompanyInvitation[]
+  jobs        Job[]
+  reports     Report[]
+
+  @@index([status])
+}
+
+model CompanyMember {
+  id        String            @id @default(uuid(7)) @db.Uuid
+  companyId String            @db.Uuid
+  userId    String            @db.Uuid
+  role      CompanyMemberRole
+  createdAt DateTime          @default(now())
+  removedAt DateTime?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([companyId, userId])
+  @@index([userId])
+  @@index([companyId, role])
+}
+
+model CompanyInvitation {
+  id              String            @id @default(uuid(7)) @db.Uuid
+  companyId       String            @db.Uuid
+  email           String            @db.VarChar(254)
+  role            CompanyMemberRole
+  tokenHash       String            @unique @db.Char(64)
+  invitedByUserId String            @db.Uuid
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime          @default(now())
+
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  invitedBy User    @relation(fields: [invitedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([companyId, email])
+  @@index([expiresAt])
+}
+
+// ---------------------------------------------------------------------------
+// Jobs
+// ---------------------------------------------------------------------------
+
+model JobCategory {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String   @db.VarChar(80)
+  slug      String   @unique @db.VarChar(80)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  jobs Job[]
+}
+
+model Job {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  companyId       String         @db.Uuid
+  categoryId      String         @db.Uuid
+  createdByUserId String         @db.Uuid
+  title           String         @db.VarChar(160)
+  description     String         @db.Text
+  requirements    String?        @db.Text
+  location        String         @db.VarChar(120)
+  employmentType  EmploymentType
+  workMode        WorkMode
+  experienceLevel ExperienceLevel
+  salaryMin       Int?
+  salaryMax       Int?
+  currency        String?        @db.Char(3)
+  status          JobStatus      @default(DRAFT)
+  version         Int            @default(1)
+  closingDate     DateTime?
+  publishedAt     DateTime?
+  closedAt        DateTime?
+  archivedAt      DateTime?
+  hiddenAt        DateTime?
+  hiddenReason    String?        @db.VarChar(500)
+  hiddenByUserId  String?        @db.Uuid
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  company   Company     @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  category  JobCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy User        @relation("JobCreatedBy", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  hiddenBy  User?       @relation("JobHiddenBy", fields: [hiddenByUserId], references: [id], onDelete: Restrict)
+
+  skills       JobSkill[]
+  applications JobApplication[]
+  savedBy      SavedJob[]
+  analyses     ResumeAnalysis[]
+  reports      Report[]
+
+  // Target for the composite foreign key from applications, so an application's company must match its job.
+  @@unique([id, companyId])
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([companyId, status])
+  @@index([categoryId, status])
+}
+
+
+model JobSkill {
+  jobId      String   @db.Uuid
+  skillId    String   @db.Uuid
+  isRequired Boolean
+  createdAt  DateTime @default(now())
+
+  job   Job   @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Restrict)
+
+  @@id([jobId, skillId])
+  @@index([skillId])
+}
+
+model SavedJob {
+  candidateProfileId String   @db.Uuid
+  jobId              String   @db.Uuid
+  savedAt            DateTime @default(now())
+
+  candidateProfile CandidateProfile @relation(fields: [candidateProfileId], references: [id], onDelete: Cascade)
+  job              Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@id([candidateProfileId, jobId])
+  @@index([jobId])
+}
+
+// ---------------------------------------------------------------------------
+// Applications, status history, internal notes
+// ---------------------------------------------------------------------------
+
+model JobApplication {
+  id                 String            @id @default(uuid(7)) @db.Uuid
+  jobId              String            @db.Uuid
+  companyId          String            @db.Uuid
+  candidateProfileId String            @db.Uuid
+  resumeId           String            @db.Uuid
+  jobVersion         Int
+  status             ApplicationStatus @default(SUBMITTED)
+  coverNote          String?           @db.VarChar(1000)
+  submittedAt        DateTime          @default(now())
+  statusChangedAt    DateTime          @default(now())
+  withdrawnAt        DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  // Composite key: the application's company must equal its job's company.
+  job   Job    @relation(fields: [jobId, companyId], references: [id, companyId], onDelete: Restrict)
+  // Composite key: the applied resume must belong to the applicant.
+  resume Resume @relation(fields: [resumeId, candidateProfileId], references: [id, candidateProfileId], onDelete: Restrict)
+
+  statusHistory ApplicationStatusHistory[]
+  notes         ApplicationNote[]
+
+  // One application per candidate per job, enforced by the database.
+  @@unique([jobId, candidateProfileId])
+  // Target for the composite foreign key from internal notes.
+  @@unique([id, companyId])
+  @@index([jobId, status, submittedAt])
+  @@index([candidateProfileId, submittedAt])
+  @@index([resumeId])
+}
+
+// Append-only. Enforced by triggers in the guards migration.
+model ApplicationStatusHistory {
+  id              String             @id @default(uuid(7)) @db.Uuid
+  applicationId   String             @db.Uuid
+  fromStatus      ApplicationStatus?
+  toStatus        ApplicationStatus
+  changedByUserId String             @db.Uuid
+  candidateNote   String?            @db.VarChar(500)
+  createdAt       DateTime           @default(now())
+
+  application JobApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  changedBy   User           @relation(fields: [changedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+  @@index([changedByUserId])
+}
+
+// Internal to the company. Append-only. Never shown to the candidate.
+model ApplicationNote {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  applicationId String   @db.Uuid
+  companyId     String   @db.Uuid
+  authorUserId  String   @db.Uuid
+  body          String   @db.VarChar(2000)
+  createdAt     DateTime @default(now())
+
+  // Composite key: the note's company must equal the application's company.
+  application JobApplication @relation(fields: [applicationId, companyId], references: [id, companyId], onDelete: Restrict)
+  author      User           @relation(fields: [authorUserId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, createdAt])
+  @@index([authorUserId])
+}
+
+// ---------------------------------------------------------------------------
+// Notifications, outbox, moderation, audit
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String           @db.VarChar(160)
+  body      String           @db.VarChar(1000)
+  data      Json?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model OutboxMessage {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  kind          String       @db.VarChar(80)
+  payload       Json
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now())
+  lastError     String?      @db.VarChar(1000)
+  dedupeKey     String?      @unique @db.VarChar(200)
+  createdAt     DateTime     @default(now())
+  sentAt        DateTime?
+
+  @@index([status, nextAttemptAt])
+}
+
+model Report {
+  id               String       @id @default(uuid(7)) @db.Uuid
+  reporterUserId   String       @db.Uuid
+  reason           ReportReason
+  description      String?      @db.VarChar(1000)
+  status           ReportStatus @default(OPEN)
+  jobId            String?      @db.Uuid
+  companyId        String?      @db.Uuid
+  resolvedByUserId String?      @db.Uuid
+  resolutionNote   String?      @db.VarChar(1000)
+  resolvedAt       DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  reporter   User     @relation("ReportReporter", fields: [reporterUserId], references: [id], onDelete: Restrict)
+  resolvedBy User?    @relation("ReportResolver", fields: [resolvedByUserId], references: [id], onDelete: Restrict)
+  job        Job?     @relation(fields: [jobId], references: [id], onDelete: Restrict)
+  company    Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([jobId])
+  @@index([companyId])
+}
+
+// Append-only. Enforced by triggers in the guards migration.
+model AuditLog {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  actorUserId String?  @db.Uuid
+  action      String   @db.VarChar(80)
+  entityType  String   @db.VarChar(60)
+  entityId    String   @db.VarChar(64)
+  reason      String?  @db.VarChar(500)
+  metadata    Json?
+  ipAddress   String?  @db.VarChar(45)
+  requestId   String?  @db.VarChar(64)
+  createdAt   DateTime @default(now())
+
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+}

@@ -15,6 +15,7 @@ export default tseslint.config(
       "**/coverage/**",
       "**/next-env.d.ts",
       "**/*.svg",
+      "**/src/generated/**",
     ],
   },
 

@@ -20,12 +20,20 @@ const corsOriginsSchema = z
   )
   .pipe(z.array(originSchema).min(1));
 
+const databaseUrlSchema = z
+  .string()
+  .refine((value) => /^postgres(ql)?:\/\//.test(value), {
+    message: "must start with postgresql://",
+  })
+  .optional();
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   APP_URL: z.string().url().default("http://localhost:3000"),
   CORS_ORIGINS: corsOriginsSchema,
   LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
+  DATABASE_URL: databaseUrlSchema,
 });
 
 export type AppConfig = {
@@ -35,6 +43,7 @@ export type AppConfig = {
   corsOrigins: string[];
   logLevel: (typeof LOG_LEVELS)[number];
   version: string;
+  databaseUrl: string | undefined;
 };
 
 export class ConfigError extends Error {
@@ -66,5 +75,6 @@ export function loadConfig(source: Record<string, string | undefined> = process.
     corsOrigins: env.CORS_ORIGINS,
     logLevel: env.LOG_LEVEL,
     version: source.npm_package_version ?? "0.0.0",
+    databaseUrl: env.DATABASE_URL,
   };
 }
